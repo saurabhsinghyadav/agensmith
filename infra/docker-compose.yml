@@ -1,0 +1,54 @@
+services:
+  database:
+    # Optional utility database; the app uses Supabase Auth and its PostgreSQL schema.
+    profiles: ["local-database"]
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: agensmith
+      POSTGRES_USER: agensmith
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agensmith"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  litellm-database:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${LITELLM_POSTGRES_PASSWORD:?Set the LiteLLM database password}
+    volumes:
+      - litellm-database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.90.2
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4001}:4000"
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    environment:
+      # The gateway can start before an upstream key is added; inference requires it.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL_ID: ${OPENROUTER_MODEL_ID:?Set openrouter/<model-id>}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set the proxy master key}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Set a permanent encryption salt}
+      LITELLM_DATABASE_URL: ${LITELLM_DATABASE_URL:?Use a separate LiteLLM persistence database}
+      DATABASE_URL: ${LITELLM_DATABASE_URL:?Use a separate LiteLLM persistence database}
+    depends_on:
+      litellm-database:
+        condition: service_healthy
+volumes:
+  database-data:
+  litellm-database-data:

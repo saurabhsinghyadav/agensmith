@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum StageStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ChatMode {
+  ask
+  sandbox
+}
+
+enum ResponseStyle {
+  concise
+  balanced
+  detailed
+}
+
+enum SendShortcut {
+  enter
+  modifier_enter @map("modifier-enter")
+}
+
+enum ChatRole {
+  user
+  assistant
+}
+
+enum UsageStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// Authentication credentials and metadata remain exclusively in Supabase Auth.
+model User {
+  id         String      @id @db.Uuid
+  name       String      @db.VarChar(100)
+  email      String?     @unique @db.VarChar(254)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  workspaces Workspace[]
+}
+
+model Workspace {
+  id        String             @id @default(uuid()) @db.Uuid
+  ownerId   String             @db.Uuid
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String             @db.VarChar(80)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  settings  WorkspaceSettings?
+  sessions  ChatSession[]
+  usage     UsageEvent[]
+  projects  Project[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId, createdAt])
+}
+
+model WorkspaceSettings {
+  workspaceId   String        @id @db.Uuid
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  defaultMode   ChatMode      @default(ask)
+  responseStyle ResponseStyle @default(balanced)
+  sendShortcut  SendShortcut  @default(enter)
+  autoScroll    Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model ChatSession {
+  id              String        @id @db.Uuid
+  workspaceId     String        @db.Uuid
+  workspace       Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title           String        @db.VarChar(80)
+  mode            ChatMode      @default(ask)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  // Fence long-running replies across replicas without holding a DB transaction open.
+  activeRequestId String?       @db.Uuid
+  leaseExpiresAt  DateTime?
+  messages        ChatMessage[]
+  usage           UsageEvent[]
+
+  @@index([workspaceId, updatedAt(sort: Desc), id])
+}
+
+model ChatMessage {
+  sessionId String      @db.Uuid
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  id        String      @db.VarChar(128)
+  position  Int
+  role      ChatRole
+  // Only validated text and bounded display-only tool/session parts are stored.
+  parts     Json
+  createdAt DateTime    @default(now())
+
+  @@id([sessionId, id])
+  @@unique([sessionId, position])
+}
+
+// One row per actual generation attempt, not per streamed chunk or HTTP replay.
+// Keep usage after chat deletion; never derive billing from client-supplied values.
+model UsageEvent {
+  id            String       @id @db.Uuid
+  workspaceId   String       @db.Uuid
+  workspace     Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sessionId     String?      @db.Uuid
+  session       ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  model         String       @db.VarChar(128)
+  mode          ChatMode
+  status        UsageStatus  @default(PENDING)
+  inputTokens   Int          @default(0)
+  outputTokens  Int          @default(0)
+  toolCalls     Int          @default(0)
+  usageReported Boolean      @default(false)
+  durationMs    Int?
+  // Null means unavailable; never substitute an invented price or zero cost.
+  costUsd       Decimal?     @db.Decimal(18, 8)
+  createdAt     DateTime     @default(now())
+  finishedAt    DateTime?
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, model, createdAt])
+  @@index([sessionId])
+  @@index([status, createdAt])
+}
+
+model Project {
+  id            String     @id @default(cuid())
+  ownerId       String     @db.Uuid
+  // Existing projects remain unassigned until explicitly moved; never guess their workspace.
+  workspaceId   String?    @db.Uuid
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  name          String
+  repositoryUrl String
+  branch        String     @default("main")
+  createdAt     DateTime   @default(now())
+  runs          Run[]
+
+  @@unique([workspaceId, repositoryUrl, branch])
+  @@index([ownerId, createdAt])
+  @@index([workspaceId, createdAt])
+}
+
+model Run {
+  id              String     @id @default(cuid())
+  ownerId         String     @db.Uuid
+  projectId       String
+  project         Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  title           String
+  prompt          String     @db.Text
+  status          RunStatus  @default(AWAITING_APPROVAL)
+  currentStage    String     @default("intake")
+  inputTokens     Int        @default(0)
+  outputTokens    Int        @default(0)
+  toolCalls       Int        @default(0)
+  attempts        Int        @default(0)
+  verificationTry Int        @default(0)
+  leaseOwner      String?
+  leaseExpiresAt  DateTime?
+  sandboxId       String?
+  error           String?    @db.Text
+  createdAt       DateTime   @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  updatedAt       DateTime   @updatedAt
+  stages          Stage[]
+  events          Event[]
+  approvals       Approval[]
+  artifacts       Artifact[]
+
+  @@index([ownerId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([status, createdAt])
+  @@index([status, leaseExpiresAt])
+}
+
+model Stage {
+  id         String      @id @default(cuid())
+  runId      String
+  run        Run         @relation(fields: [runId], references: [id], onDelete: Cascade)
+  key        String
+  position   Int
+  status     StageStatus @default(PENDING)
+  output     String?     @db.Text
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@unique([runId, key])
+}
+
+model Event {
+  id        Int      @id @default(autoincrement())
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  stage     String?
+  type      String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([runId, id])
+}
+
+model Approval {
+  id        String         @id @default(cuid())
+  runId     String
+  run       Run            @relation(fields: [runId], references: [id], onDelete: Cascade)
+  kind      String
+  status    ApprovalStatus @default(PENDING)
+  decidedBy String?        @db.Uuid
+  decidedAt DateTime?
+  createdAt DateTime       @default(now())
+
+  @@unique([runId, kind])
+}
+
+model Artifact {
+  id        String   @id @default(cuid())
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  name      String
+  kind      String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@unique([runId, name])
+}

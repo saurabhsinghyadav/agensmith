@@ -1,0 +1,31 @@
+services:
+  migrations:
+    build:
+      context: .
+    # Only database migration credentials enter this short-lived container.
+    environment:
+      DIRECT_URL: ${DIRECT_URL:?Set DIRECT_URL to a direct or session-pooler database connection}
+      SHADOW_DATABASE_URL: ${SHADOW_DATABASE_URL:-}
+    volumes:
+      - type: bind
+        source: ../../prisma.config.ts
+        target: /opt/agensmith/prisma.config.ts
+        read_only: true
+      - type: bind
+        source: ../../prisma
+        target: /opt/agensmith/prisma
+        read_only: ${MIGRATION_READ_ONLY:-true}
+      - type: bind
+        source: ${MIGRATION_CA_FILE:-../certs/supabase-ca.crt}
+        target: /opt/agensmith/infra/certs/supabase-ca.crt
+        read_only: true
+    # Linux needs this mapping when connecting to a database on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

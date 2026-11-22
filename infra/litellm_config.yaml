@@ -1,0 +1,23 @@
+model_list:
+  - model_name: agensmith-agent
+    litellm_params:
+      model: os.environ/OPENROUTER_MODEL_ID
+      api_key: os.environ/OPENROUTER_API_KEY
+  # The app validates IDs against AGENSMITH_CHAT_MODELS before using this route.
+  # Only this chat namespace is dynamic; the SDLC alias above is unchanged.
+  - model_name: "chat/*"
+    litellm_params:
+      model: "openrouter/*"
+      api_key: os.environ/OPENROUTER_API_KEY
+# OPENROUTER_MODEL_ID must include the LiteLLM provider prefix: openrouter/<model-id>.
+# Restrict the app virtual key to agensmith-agent and the enabled chat/<model-id> IDs.
+# Update its model permissions when changing AGENSMITH_CHAT_MODELS; retain budget limits.
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/LITELLM_DATABASE_URL
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+# Issue a least-privilege virtual key with max_budget, rpm_limit and tpm_limit.
+# The app must never use the master key. Gateway spend is authoritative;
+# the app's token counters are observational, not a second billing ledger.

@@ -1,0 +1,21 @@
+/* Keep the texture mounted so it fades in both directions without changing the layout. */
+.conversation:global(.chat-panel) { isolation: isolate; }
+.conversation::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 0, #ffffff05, transparent 65%), linear-gradient(#ffffff0f 1px, transparent 1px), linear-gradient(90deg, #ffffff0f 1px, transparent 1px); background-size: auto, 36px 36px, 36px 36px; opacity: 0; transition: opacity .4s cubic-bezier(.22, 1, .36, 1); }
+.conversation[data-mode="sandbox"]::before { opacity: 1; }
+.conversation :global(.chat-mode-toggle button) { transition: background-color .28s ease, border-color .28s ease, color .28s ease; }
+.composerControls { display: flex; align-items: center; flex: 1; min-width: 0; gap: 10px; }
+.composerControls :global(.chat-mode-toggle) { flex-shrink: 0; }
+.modelSelector { position: relative; display: flex; align-items: center; flex: 0 1 140px; min-width: 78px; color: var(--muted); }
+.modelSelector[data-auto="true"] { flex-basis: 88px; }
+.modelSelector > svg { position: absolute; pointer-events: none; transition: color .2s ease; }
+.modelSelector > svg:first-child { left: 9px; }
+.modelSelector > svg:last-child { right: 8px; }
+.modelSelector select { appearance: none; width: 100%; min-width: 0; padding: 7px 25px 7px 28px; border: 1px solid #3b3b3b; border-radius: 6px; background: linear-gradient(135deg, #ffffff08, #ffffff02); color: var(--silver); font: inherit; font-size: 9px; line-height: 1.2; text-overflow: ellipsis; cursor: pointer; transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.modelSelector select:hover:not(:disabled) { border-color: #666; background-color: #ffffff05; }
+.modelSelector:focus-within { color: var(--foreground); }
+.modelSelector select:focus-visible { outline: 2px solid var(--silver); outline-offset: 2px; box-shadow: 0 0 12px #ffffff08; }
+.modelSelector select:disabled { opacity: .5; cursor: not-allowed; }
+.modelSelector option { background: #171717; color: #eee; }
+.modelAttribution { display: flex; align-items: baseline; gap: 6px; margin: 0 0 10px; color: var(--muted); font-size: 9px; line-height: 1.7; overflow-wrap: anywhere; }
+.modelAttribution svg { flex-shrink: 0; }
+@media (max-width: 480px) { .composerControls { gap: 6px; } .modelSelector:not([data-auto="true"]) { flex-basis: 120px; } }

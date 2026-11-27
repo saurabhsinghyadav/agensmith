@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://agensmith-saurabh.dynv6.net">
     <img
-      src="https://s.wordpress.com/mshots/v1/https%3A%2F%2Fagensmith-saurabh.dynv6.net?w=1200"
+      src="./docs/images/landing-page.png"
       alt="AgenSmith live website preview"
       width="100%"
     />

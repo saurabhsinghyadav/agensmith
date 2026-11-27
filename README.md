@@ -6,6 +6,7 @@
 
 ## Contents
 
+- [Live Demo](#live-demo)
 - [What AgenSmith does](#what-agensmith-does)
 - [Current capabilities](#current-capabilities)
 - [Coming soon](#coming-soon)
@@ -23,6 +24,26 @@
 - [Current limitations and implementation notes](#current-limitations-and-implementation-notes)
 - [Troubleshooting](#troubleshooting)
 - [Documentation](#documentation)
+
+## Live Demo
+
+<p align="center">
+  <a href="https://agensmith-saurabh.dynv6.net">
+    <img
+      src="https://s.wordpress.com/mshots/v1/https%3A%2F%2Fagensmith-saurabh.dynv6.net?w=1200"
+      alt="AgenSmith live website preview"
+      width="100%"
+    />
+  </a>
+</p>
+
+<p align="center">
+  <strong>
+    <a href="https://agensmith-saurabh.dynv6.net">🚀 Visit AgenSmith — Live Demo</a>
+  </strong>
+</p>
+
+Explore AgenSmith, an AI engineering workspace built around Pi Agent Harness. Visit the live application to experience its interface and currently available features.
 
 ## What AgenSmith does
 

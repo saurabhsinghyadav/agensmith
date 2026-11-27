@@ -4,27 +4,6 @@
 
 > This README describes the implementation in this repository snapshot. For a clean machine setup, follow [`SETUP.md`](./SETUP.md).
 
-## Contents
-
-- [Live Demo](#live-demo)
-- [What AgenSmith does](#what-agensmith-does)
-- [Current capabilities](#current-capabilities)
-- [Coming soon](#coming-soon)
-- [Architecture](#architecture)
-- [Technology stack](#technology-stack)
-- [Repository layout](#repository-layout)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Environment configuration](#environment-configuration)
-- [How chat works](#how-chat-works)
-- [Database and persistence](#database-and-persistence)
-- [Security model](#security-model)
-- [Development commands](#development-commands)
-- [API surface](#api-surface)
-- [Current limitations and implementation notes](#current-limitations-and-implementation-notes)
-- [Troubleshooting](#troubleshooting)
-- [Documentation](#documentation)
-
 ## Live Demo
 
 <p align="center">
@@ -44,6 +23,26 @@
 </p>
 
 Explore AgenSmith, an AI engineering workspace built around Pi Agent Harness. Visit the live application to experience its interface and currently available features.
+
+## Contents
+
+- [What AgenSmith does](#what-agensmith-does)
+- [Current capabilities](#current-capabilities)
+- [Coming soon](#coming-soon)
+- [Architecture](#architecture)
+- [Technology stack](#technology-stack)
+- [Repository layout](#repository-layout)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Environment configuration](#environment-configuration)
+- [How chat works](#how-chat-works)
+- [Database and persistence](#database-and-persistence)
+- [Security model](#security-model)
+- [Development commands](#development-commands)
+- [API surface](#api-surface)
+- [Current limitations and implementation notes](#current-limitations-and-implementation-notes)
+- [Troubleshooting](#troubleshooting)
+- [Documentation](#documentation)
 
 ## What AgenSmith does
 
